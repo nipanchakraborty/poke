@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>POKE | Cloud-Powered Recipe Discovery</title>
+    <meta name="description" content="POKE helps parents discover exciting new recipes through cloud technology and beautiful design. Join the future of family cooking.">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        heading: ['Poppins', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#fff0f2',
+                            100: '#ffe0e4',
+                            200: '#ffc6ce',
+                            300: '#ff9ba8',
+                            400: '#ff6276',
+                            500: '#fc324b',
+                            600: '#ea1b36',
+                            700: '#c51025',
+                            800: '#a31123',
+                            900: '#871421',
+                        },
+                        dark: '#0f172a',
+                    },
+                    boxShadow: {
+                        'glass': '0 8px 32px 0 rgba(234, 27, 54, 0.05)',
+                        'glow': '0 0 20px rgba(252, 50, 75, 0.4)',
+                        'soft': '0 20px 40px -15px rgba(0,0,0,0.05)',
+                    },
+                    animation: {
+                        'blob': 'blob 7s infinite',
+                        'float': 'float 6s ease-in-out infinite',
+                        'float-delayed': 'float 6s ease-in-out 3s infinite',
+                        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    },
+                    keyframes: {
+                        blob: {
+                            '0%': { transform: 'translate(0px, 0px) scale(1)' },
+                            '33%': { transform: 'translate(30px, -50px) scale(1.1)' },
+                            '66%': { transform: 'translate(-20px, 20px) scale(0.9)' },
+                            '100%': { transform: 'translate(0px, 0px) scale(1)' },
+                        },
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-20px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Base & Scrollbar */
+        ::selection {
+            background-color: #fc324b;
+            color: white;
+        }
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Core Layout */
+        body {
+            background-color: #fafafa;
+            overflow-x: hidden;
+            cursor: default;
+        }
+
+        /* Loader */
+        #loader {
+            transition: opacity 0.6s ease-out, visibility 0.6s ease-out;
+        }
+        
+        /* Cursor Glow */
+        #cursor-glow {
+            width: 400px;
+            height: 400px;
+            background: radial-gradient(circle, rgba(252,50,75,0.08) 0%, rgba(252,50,75,0) 70%);
+            border-radius: 50%;
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            transform: translate(-50%, -50%);
+            transition: top 0.1s ease, left 0.1s ease;
+        }
+
+        /* Glassmorphism */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+        
+        .glass-nav {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        /* Routing */
+        .page-section {
+            display: none;
+            opacity: 0;
+            animation: fadeIn 0.5s forwards;
+        }
+        .page-section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Scroll Reveal */
+        .reveal {
+            opacity: 0;
+            transform: translateY(40px);
+            transition: all 0.8s cubic-bezier(0.5, 0, 0, 1);
+        }
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Floating Background Blobs */
+        .bg-blobs {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            overflow: hidden;
+            z-index: -1;
+            pointer-events: none;
+        }
+        .blob {
+            position: absolute;
+            filter: blur(80px);
+            opacity: 0.6;
+            border-radius: 50%;
+            animation: blob 10s infinite alternate;
+        }
+        .blob-1 { top: -10%; left: -10%; width: 500px; height: 500px; background: rgba(252, 50, 75, 0.2); }
+        .blob-2 { bottom: -20%; right: -10%; width: 600px; height: 600px; background: rgba(252, 50, 75, 0.15); animation-delay: 2s; }
+        .blob-3 { top: 40%; left: 50%; width: 400px; height: 400px; background: rgba(255, 155, 168, 0.15); animation-delay: 4s; }
+
+        /* Custom Gradients */
+        .text-gradient {
+            background: linear-gradient(135deg, #ea1b36 0%, #ff6276 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .bg-gradient-brand {
+            background: linear-gradient(135deg, #ea1b36 0%, #fc324b 100%);
+        }
+
+        /* Interactive Hover */
+        .hover-lift {
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
+        }
+        .hover-lift:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 40px -15px rgba(252, 50, 75, 0.3);
+        }
+
+        /* Floating labels */
+        .float-label-container { position: relative; }
+        .float-label-input {
+            width: 100%; padding: 1rem 1rem 0.5rem; outline: none; border: 1px solid #e2e8f0; border-radius: 0.75rem; background: rgba(255,255,255,0.5); transition: all 0.3s;
+        }
+        .float-label-input:focus { border-color: #fc324b; background: #fff; box-shadow: 0 0 0 4px rgba(252,50,75,0.1); }
+        .float-label {
+            position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: #64748b; transition: all 0.3s; pointer-events: none; font-size: 1rem;
+        }
+        .float-label-input:focus ~ .float-label,
+        .float-label-input:not(:placeholder-shown) ~ .float-label {
+            top: 0.25rem; font-size: 0.75rem; transform: translateY(0); color: #fc324b;
+        }
+
+        /* Slider */
+        .slider-container { display: flex; transition: transform 0.5s ease-in-out; }
+    </style>
+</head>
+<body class="text-slate-800 antialiased font-sans">
+
+    <!-- Loader -->
+    <div id="loader" class="fixed inset-0 z-[10000] bg-white flex flex-col items-center justify-center">
+        <div class="relative w-20 h-20">
+            <div class="absolute inset-0 rounded-full border-4 border-brand-100"></div>
+            <div class="absolute inset-0 rounded-full border-4 border-brand-500 border-t-transparent animate-spin"></div>
+        </div>
+        <h2 class="mt-6 text-xl font-heading font-bold text-dark tracking-widest uppercase text-gradient">POKE</h2>
+    </div>
+
+    <!-- Background Effects -->
+    <div class="bg-blobs">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+    </div>
+    <div id="cursor-glow" class="hidden md:block"></div>
+
+    <!-- Navigation -->
+    <nav class="fixed w-full z-50 glass-nav transition-all duration-300" id="navbar">
+        <div class="max-w-7xl mx-auto px-6 lg:px-8">
+            <div class="flex justify-between items-center h-20">
+                <!-- Logo -->
+                <a href="#home" class="nav-link flex items-center gap-2 group">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-brand flex items-center justify-center text-white shadow-glow group-hover:rotate-12 transition-transform duration-300">
+                        <i class="ph ph-cooking-pot text-2xl"></i>
+                    </div>
+                    <span class="font-heading font-bold text-2xl tracking-tight text-dark">POKE</span>
+                </a>
+
+                <!-- Desktop Menu -->
+                <div class="hidden md:flex items-center space-x-8">
+                    <a href="#home" class="nav-link text-sm font-medium text-slate-600 hover:text-brand-600 transition-colors">Home</a>
+                    <a href="#shop" class="nav-link text-sm font-medium text-slate-600 hover:text-brand-600 transition-colors">Shop</a>
+                    <a href="#contact" class="nav-link text-sm font-medium text-slate-600 hover:text-brand-600 transition-colors">Contact</a>
+                    <a href="#shop" class="nav-link px-5 py-2.5 rounded-full bg-dark text-white text-sm font-medium hover:bg-slate-800 transition-all shadow-lg hover:shadow-xl hover:-translate-y-0.5">
+                        Get Started
+                    </a>
+                </div>
+
+                <!-- Mobile Menu Button -->
+                <button id="mobile-menu-btn" class="md:hidden text-slate-600 hover:text-brand-600 focus:outline-none">
+                    <i class="ph ph-list text-3xl"></i>
+                </button>
+            </div>
+        </div>
+        <!-- Mobile Menu -->
+        <div id="mobile-menu" class="md:hidden hidden bg-white border-t border-slate-100 absolute w-full shadow-2xl">
+            <div class="px-4 pt-2 pb-6 space-y-2">
+                <a href="#home" class="nav-link block px-3 py-3 rounded-lg text-base font-medium text-slate-700 hover:bg-brand-50 hover:text-brand-600">Home</a>
+                <a href="#shop" class="nav-link block px-3 py-3 rounded-lg text-base font-medium text-slate-700 hover:bg-brand-50 hover:text-brand-600">Shop</a>
+                <a href="#contact" class="nav-link block px-3 py-3 rounded-lg text-base font-medium text-slate-700 hover:bg-brand-50 hover:text-brand-600">Contact</a>
+                <a href="#privacy" class="nav-link block px-3 py-3 rounded-lg text-base font-medium text-slate-700 hover:bg-brand-50 hover:text-brand-600">Privacy</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- MAIN CONTENT AREA -->
+    <main class="pt-20">
+
+        <!-- ================= HOME PAGE ================= -->
+        <section id="home" class="page-section active">
+            
+            <!-- Hero Section -->
+            <div class="relative max-w-7xl mx-auto px-6 lg:px-8 pt-20 pb-24 lg:pt-32 lg:pb-40 flex flex-col lg:flex-row items-center gap-16 min-h-[90vh]">
+                <div class="w-full lg:w-1/2 z-10 text-center lg:text-left reveal">
+                    <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-50 border border-brand-100 text-brand-600 text-sm font-medium mb-6">
+                        <span class="relative flex h-2.5 w-2.5">
+                          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-400 opacity-75"></span>
+                          <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-brand-500"></span>
+                        </span>
+                        New: AI-Powered Recipe Matchmaker
+                    </div>
+                    <h1 class="font-heading text-5xl sm:text-6xl lg:text-7xl font-bold leading-[1.1] tracking-tight mb-6 text-dark">
+                        Bring your family <br/> <span class="text-gradient">together.</span>
+                    </h1>
+                    <p class="text-lg sm:text-xl text-slate-600 mb-10 max-w-2xl mx-auto lg:mx-0 leading-relaxed font-light">
+                        POKE uses cloud technology and beautiful design to help parents discover exciting new recipes. Stop stressing over dinner and start creating memories.
+                    </p>
+                    <div class="flex flex-col sm:flex-row items-center gap-4 justify-center lg:justify-start">
+                        <a href="#shop" class="nav-link w-full sm:w-auto px-8 py-4 rounded-full bg-gradient-brand text-white font-medium text-lg hover:shadow-glow transition-all hover:-translate-y-1 flex items-center justify-center gap-2">
+                            Explore Recipes <i class="ph ph-arrow-right"></i>
+                        </a>
+                        <a href="#contact" class="nav-link w-full sm:w-auto px-8 py-4 rounded-full bg-white border border-slate-200 text-slate-700 font-medium text-lg hover:border-brand-500 hover:text-brand-600 transition-all flex items-center justify-center gap-2 group shadow-sm">
+                            <i class="ph-fill ph-play-circle text-2xl group-hover:scale-110 transition-transform"></i> Watch Demo
+                        </a>
+                    </div>
+                </div>
+
+                <div class="w-full lg:w-1/2 relative reveal z-10">
+                    <!-- Decorative abstract elements behind image -->
+                    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120%] h-[120%] bg-gradient-to-tr from-brand-100 to-transparent rounded-full blur-3xl -z-10"></div>
+                    
+                    <!-- Main Hero Image/Mockup -->
+                    <div class="relative rounded-3xl overflow-hidden shadow-2xl glass-panel p-2 animate-float">
+                        <img src="https://images.unsplash.com/photo-1556910103-1c02745a872f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80" alt="Family cooking" class="rounded-2xl w-full h-[400px] lg:h-[500px] object-cover">
+                        
+                        <!-- Floating Cards -->
+                        <div class="absolute -bottom-6 -left-6 bg-white p-4 rounded-2xl shadow-xl border border-slate-100 flex items-center gap-4 animate-float-delayed">
+                            <div class="w-12 h-12 rounded-full bg-green-100 flex items-center justify-center text-green-600 text-xl">
+                                <i class="ph-fill ph-check-circle"></i>
+                            </div>
+                            <div>
+                                <p class="text-sm font-bold text-dark">Recipe Saved!</p>
+                                <p class="text-xs text-slate-500">Cloud synced instantly</p>
+                            </div>
+                        </div>
+
+                        <div class="absolute top-10 -right-8 bg-white p-3 rounded-2xl shadow-xl border border-slate-100 flex items-center gap-3 animate-float">
+                            <img src="https://images.unsplash.com/photo-1547592180-85f173990554?ixlib=rb-4.0.3&auto=format&fit=crop&w=100&q=80" class="w-12 h-12 rounded-xl object-cover">
+                            <div>
+                                <div class="flex text-yellow-400 text-sm"><i class="ph-fill ph-star"></i><i class="ph-fill ph-star"></i><i class="ph-fill ph-star"></i><i class="ph-fill ph-star"></i><i class="ph-fill ph-star"></i></div>
+                                <p class="text-xs font-semibold text-dark mt-1">Avocado Toast</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stats Section -->
+            <div class="max-w-7xl mx-auto px-6 lg:px-8 pb-24 reveal">
+                <div class="glass-panel rounded-3xl p-8 lg:p-12 shadow-soft border border-white/40 relative overflow-hidden">
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-8 divide-x divide-slate-100/50">
+                        <div class="text-center">
+                            <h3 class="text-4xl lg:text-5xl font-heading font-bold text-dark mb-2"><span class="counter" data-target="500">0</span>K+</h3>
+                            <p class="text-slate-500 text-sm font-medium uppercase tracking-wide">Families Cooking</p>
+                        </div>
+                        <div class="text-center">
+                            <h3 class="text-4xl lg:text-5xl font-heading font-bold text-dark mb-2"><span class="counter" data-target="10">0</span>M+</h3>
+                            <p class="text-slate-500 text-sm font-medium uppercase tracking-wide">Recipes Saved</p>
+                        </div>
+                        <div class="text-center">
+                            <h3 class="text-4xl lg:text-5xl font-heading font-bold text-dark mb-2"><span class="counter" data-target="99">0</span>%</h3>
+                            <p class="text-slate-500 text-sm font-medium uppercase tracking-wide">Cloud Uptime</p>
+                        </div>
+                        <div class="text-center">
+                            <h3 class="text-4xl lg:text-5xl font-heading font-bold text-dark mb-2"><span class="counter" data-target="4">0</span>.9</h3>
+                            <p class="text-slate-500 text-sm font-medium uppercase tracking-wide">App Store Rating</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Features Section -->
+            <div class="bg-white py-24 relative z-10 border-y border-slate-100">
+                <div class="max-w-7xl mx-auto px-6 lg:px-8">
+                    <div class="text-center max-w-2xl mx-auto mb-16 reveal">
+                        <h2 class="font-heading text-3xl md:text-4xl font-bold text-dark mb-4">Cloud technology meets the kitchen.</h2>
+                        <p class="text-slate-600 text-lg">Experience a seamless, fast, and delightful way to plan your family meals, backed by enterprise-grade cloud infrastructure.</p>
+                    </div>
+
+                    <div class="grid md:grid-cols-3 gap-8">
+                        <!-- Feature 1 -->
+                        <div class="bg-slate-50 rounded-3xl p-8 hover-lift border border-slate-100 reveal transition-colors hover:bg-white">
+                            <div class="w-14 h-14 rounded-2xl bg-brand-100 text-brand-600 flex items-center justify-center text-3xl mb-6 shadow-inner">
+                                <i class="ph-fill ph-cloud-arrow-up"></i>
+                            </div>
+                            <h3 class="text-xl font-bold text-dark mb-3">Instant Cloud Sync</h3>
+                            <p class="text-slate-600 leading-relaxed">Save a recipe on your phone and view it instantly on your tablet in the kitchen. Always updated, always secure.</p>
+                        </div>
+                        <!-- Feature 2 -->
+                        <div class="bg-slate-50 rounded-3xl p-8 hover-lift border border-slate-100 reveal transition-colors hover:bg-white" style="transition-delay: 100ms;">
+                            <div class="w-14 h-14 rounded-2xl bg-blue-100 text-blue-600 flex items-center justify-center text-3xl mb-6 shadow-inner">
+                                <i class="ph-fill ph-magic-wand"></i>
+                            </div>
+                            <h3 class="text-xl font-bold text-dark mb-3">AI Recommendations</h3>
+                            <p class="text-slate-600 leading-relaxed">Our machine learning models suggest meals based on your family's allergies, preferences, and seasonal ingredients.</p>
+                        </div>
+                        <!-- Feature 3 -->
+                        <div class="bg-slate-50 rounded-3xl p-8 hover-lift border border-slate-100 reveal transition-colors hover:bg-white" style="transition-delay: 200ms;">
+                            <div class="w-14 h-14 rounded-2xl bg-purple-100 text-purple-600 flex items-center justify-center text-3xl mb-6 shadow-inner">
+                                <i class="ph-fill ph-shopping-cart"></i>
+                            </div>
+                            <h3 class="text-xl font-bold text-dark mb-3">One-Click Groceries</h3>
+                            <p class="text-slate-600 leading-relaxed">Export any recipe directly to your favorite grocery delivery app with a single tap. Save hours every week.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Product Showcase Preview -->
+            <div class="py-24 max-w-7xl mx-auto px-6 lg:px-8">
+                <div class="flex justify-between items-end mb-12 reveal">
+                    <div>
+                        <h2 class="font-heading text-3xl md:text-4xl font-bold text-dark mb-4">Trending Recipes</h2>
+                        <p class="text-slate-600">Discover what families are loving this week.</p>
+                    </div>
+                    <a href="#shop" class="nav-link hidden md:flex items-center gap-2 text-brand-600 font-medium hover:text-brand-700 transition-colors">
+                        View Full Shop <i class="ph ph-arrow-right"></i>
+                    </a>
+                </div>
+
+                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    <!-- Product Card -->
+                    <div class="glass-panel rounded-3xl overflow-hidden hover-lift group border border-slate-200 bg-white reveal">
+                        <div class="relative h-60 overflow-hidden">
+                            <img src="https://images.unsplash.com/photo-1490645935967-10de6ba17061?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" alt="Healthy Bowl" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110">
+                            <div class="absolute top-4 right-4 bg-white/90 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-bold text-dark shadow-sm">
+                                20 Mins
+                            </div>
+                        </div>
+                        <div class="p-6">
+                            <div class="flex justify-between items-start mb-2">
+                                <h3 class="text-xl font-bold text-dark group-hover:text-brand-600 transition-colors">Rainbow Quinoa Bowl</h3>
+                                <div class="flex items-center text-yellow-400 text-sm">
+                                    <i class="ph-fill ph-star"></i><span class="text-slate-600 ml-1 font-medium text-xs">4.9</span>
+                                </div>
+                            </div>
+                            <p class="text-slate-500 text-sm mb-6">Packed with nutrients, perfect for a quick, colorful family lunch.</p>
+                            <div class="flex justify-between items-center">
+                                <span class="font-bold text-lg text-dark">Free</span>
+                                <button class="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-600 hover:bg-brand-500 hover:text-white transition-colors">
+                                    <i class="ph-fill ph-plus"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Product Card -->
+                    <div class="glass-panel rounded-3xl overflow-hidden hover-lift group border border-slate-200 bg-white reveal" style="transition-delay: 100ms;">
+                        <div class="relative h-60 overflow-hidden">
+                            <img src="https://images.unsplash.com/photo-1555939594-58d7cb561ad1?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" alt="BBQ Ribs" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110">
+                            <div class="absolute top-4 right-4 bg-white/90 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-bold text-dark shadow-sm">
+                                Premium Kit
+                            </div>
+                        </div>
+                        <div class="p-6">
+                            <div class="flex justify-between items-start mb-2">
+                                <h3 class="text-xl font-bold text-dark group-hover:text-brand-600 transition-colors">Weekend BBQ Feast</h3>
+                                <div class="flex items-center text-yellow-400 text-sm">
+                                    <i class="ph-fill ph-star"></i><span class="text-slate-600 ml-1 font-medium text-xs">5.0</span>
+                                </div>
+                            </div>
+                            <p class="text-slate-500 text-sm mb-6">Everything you need for a smoky, tender family barbecue experience.</p>
+                            <div class="flex justify-between items-center">
+                                <span class="font-bold text-lg text-dark">$45.00</span>
+                                <button class="px-4 py-2 rounded-full bg-slate-100 text-sm font-medium text-slate-700 hover:bg-brand-500 hover:text-white transition-colors">
+                                    Add to Cart
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Product Card -->
+                    <div class="glass-panel rounded-3xl overflow-hidden hover-lift group border border-slate-200 bg-white reveal md:hidden lg:block" style="transition-delay: 200ms;">
+                        <div class="relative h-60 overflow-hidden">
+                            <img src="https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" alt="Pizza" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110">
+                            <div class="absolute top-4 right-4 bg-white/90 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-bold text-dark shadow-sm">
+                                45 Mins
+                            </div>
+                        </div>
+                        <div class="p-6">
+                            <div class="flex justify-between items-start mb-2">
+                                <h3 class="text-xl font-bold text-dark group-hover:text-brand-600 transition-colors">Artisan Margherita</h3>
+                                <div class="flex items-center text-yellow-400 text-sm">
+                                    <i class="ph-fill ph-star"></i><span class="text-slate-600 ml-1 font-medium text-xs">4.8</span>
+                                </div>
+                            </div>
+                            <p class="text-slate-500 text-sm mb-6">A fun, interactive pizza-making night recipe the kids will love.</p>
+                            <div class="flex justify-between items-center">
+                                <span class="font-bold text-lg text-dark">Free</span>
+                                <button class="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-600 hover:bg-brand-500 hover:text-white transition-colors">
+                                    <i class="ph-fill ph-plus"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Team Section -->
+            <div class="bg-dark text-white py-24 relative overflow-hidden">
+                <div class="absolute inset-0 opacity-20 bg-[url('https://images.unsplash.com/photo-1556910103-1c02745a872f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80')] bg-cover bg-center"></div>
+                <div class="absolute inset-0 bg-dark/90 backdrop-blur-md"></div>
+                
+                <div class="max-w-7xl mx-auto px-6 lg:px-8 relative z-10">
+                    <div class="text-center max-w-2xl mx-auto mb-16 reveal">
+                        <h2 class="font-heading text-3xl md:text-4xl font-bold mb-4">Crafted by culinary techies.</h2>
+                        <p class="text-slate-400 text-lg">We are designers, engineers, and most importantly, parents on a mission.</p>
+                    </div>
+
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-8">
+                        <!-- Member -->
+                        <div class="text-center group reveal">
+                            <div class="relative w-32 h-32 mx-auto mb-4 rounded-full overflow-hidden border-2 border-slate-700 group-hover:border-brand-500 transition-colors">
+                                <img src="https://images.unsplash.com/photo-1438761681033-6461ffad8d80?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80" alt="Team" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
+                            </div>
+                            <h4 class="font-bold text-lg">Sarah Jenkins</h4>
+                            <p class="text-brand-400 text-sm">CEO & Founder</p>
+                        </div>
+                        <!-- Member -->
+                        <div class="text-center group reveal" style="transition-delay: 100ms;">
+                            <div class="relative w-32 h-32 mx-auto mb-4 rounded-full overflow-hidden border-2 border-slate-700 group-hover:border-brand-500 transition-colors">
+                                <img src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80" alt="Team" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
+                            </div>
+                            <h4 class="font-bold text-lg">David Chen</h4>
+                            <p class="text-brand-400 text-sm">CTO</p>
+                        </div>
+                        <!-- Member -->
+                        <div class="text-center group reveal" style="transition-delay: 200ms;">
+                            <div class="relative w-32 h-32 mx-auto mb-4 rounded-full overflow-hidden border-2 border-slate-700 group-hover:border-brand-500 transition-colors">
+                                <img src="https://images.unsplash.com/photo-1517841905240-472988babdf9?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80" alt="Team" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
+                            </div>
+                            <h4 class="font-bold text-lg">Emma Watson</h4>
+                            <p class="text-brand-400 text-sm">Head of Design</p>
+                        </div>
+                        <!-- Member -->
+                        <div class="text-center group reveal" style="transition-delay: 300ms;">
+                            <div class="relative w-32 h-32 mx-auto mb-4 rounded-full overflow-hidden border-2 border-slate-700 group-hover:border-brand-500 transition-colors">
+                                <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80" alt="Team" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
+                            </div>
+                            <h4 class="font-bold text-lg">Marcus Doe</h4>
+                            <p class="text-brand-400 text-sm">Lead Chef</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Testimonial Section -->
+            <div class="py-24 max-w-7xl mx-auto px-6 lg:px-8 overflow-hidden reveal">
+                <div class="text-center mb-16">
+                    <h2 class="font-heading text-3xl md:text-4xl font-bold text-dark mb-4">Loved by families everywhere.</h2>
+                </div>
+                
+                <div class="relative w-full overflow-hidden bg-white rounded-3xl shadow-soft border border-slate-100 p-8 md:p-16">
+                    <div class="absolute top-10 left-10 text-brand-100 text-6xl">
+                        <i class="ph-fill ph-quotes"></i>
+                    </div>
+                    <div class="slider-container" id="testimonial-slider">
+                        <!-- Slide 1 -->
+                        <div class="min-w-full px-4 text-center">
+                            <p class="text-xl md:text-2xl text-slate-700 leading-relaxed font-medium mb-8">"POKE completely transformed our weeknights. The cloud sync means my husband can pick up the groceries on his way home from exactly the recipe I chose at lunch."</p>
+                            <div class="flex items-center justify-center gap-4">
+                                <img src="https://images.unsplash.com/photo-1544005313-94ddf0286df2?ixlib=rb-4.0.3&auto=format&fit=crop&w=100&q=80" class="w-12 h-12 rounded-full object-cover">
+                                <div class="text-left">
+                                    <h5 class="font-bold text-dark">Jessica Miller</h5>
+                                    <p class="text-sm text-slate-500">Mother of 3</p>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Slide 2 -->
+                        <div class="min-w-full px-4 text-center">
+                            <p class="text-xl md:text-2xl text-slate-700 leading-relaxed font-medium mb-8">"The design is just flawless. It feels like a premium app from Apple or Google, but it's entirely focused on helping me cook better meals for my family."</p>
+                            <div class="flex items-center justify-center gap-4">
+                                <img src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?ixlib=rb-4.0.3&auto=format&fit=crop&w=100&q=80" class="w-12 h-12 rounded-full object-cover">
+                                <div class="text-left">
+                                    <h5 class="font-bold text-dark">Mark Thompson</h5>
+                                    <p class="text-sm text-slate-500">Stay-at-home Dad</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex justify-center gap-2 mt-8">
+                        <button class="w-3 h-3 rounded-full bg-brand-500 slider-dot" onclick="moveSlider(0)"></button>
+                        <button class="w-3 h-3 rounded-full bg-slate-300 slider-dot" onclick="moveSlider(1)"></button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CTA Section -->
+            <div class="max-w-7xl mx-auto px-6 lg:px-8 pb-24 reveal">
+                <div class="bg-gradient-brand rounded-[2.5rem] p-12 lg:p-20 text-center relative overflow-hidden shadow-2xl">
+                    <div class="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2"></div>
+                    <div class="absolute bottom-0 left-0 w-64 h-64 bg-black/10 rounded-full blur-3xl translate-y-1/2 -translate-x-1/2"></div>
+                    
+                    <h2 class="font-heading text-4xl md:text-5xl font-bold text-white mb-6 relative z-10">Ready to redefine dinner?</h2>
+                    <p class="text-white/80 text-lg mb-10 max-w-xl mx-auto relative z-10">Join thousands of families experiencing the joy of seamless recipe discovery and cloud-powered cooking.</p>
+                    <a href="#shop" class="nav-link inline-block px-10 py-5 rounded-full bg-white text-brand-600 font-bold text-lg hover:shadow-xl hover:-translate-y-1 transition-all relative z-10">
+                        Get Started for Free
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= SHOP PAGE ================= -->
+        <section id="shop" class="page-section hidden">
+            <!-- Shop Header -->
+            <div class="bg-slate-50 py-16 lg:py-24 border-b border-slate-200 mt-[-80px] pt-[120px]">
+                <div class="max-w-7xl mx-auto px-6 lg:px-8 text-center">
+                    <h1 class="font-heading text-4xl lg:text-5xl font-bold text-dark mb-4">Discover Recipes & Kits</h1>
+                    <p class="text-slate-600 max-w-2xl mx-auto">Explore our curated collection of cloud-synced recipes and premium meal kits delivered to your door.</p>
+                </div>
+            </div>
+
+            <div class="max-w-7xl mx-auto px-6 lg:px-8 py-12">
+                <!-- Search & Filters -->
+                <div class="flex flex-col md:flex-row justify-between items-center gap-6 mb-12">
+                    <div class="relative w-full md:w-96">
+                        <i class="ph ph-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-xl"></i>
+                        <input type="text" placeholder="Search recipes, ingredients..." class="w-full pl-12 pr-4 py-3 rounded-full border border-slate-200 focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition-all shadow-sm">
+                    </div>
+                    <div class="flex flex-wrap justify-center gap-2">
+                        <button class="px-5 py-2 rounded-full bg-dark text-white text-sm font-medium transition-colors">All</button>
+                        <button class="px-5 py-2 rounded-full bg-white border border-slate-200 text-slate-600 hover:border-brand-500 hover:text-brand-600 text-sm font-medium transition-colors shadow-sm">Dinner</button>
+                        <button class="px-5 py-2 rounded-full bg-white border border-slate-200 text-slate-600 hover:border-brand-500 hover:text-brand-600 text-sm font-medium transition-colors shadow-sm">Vegan</button>
+                        <button class="px-5 py-2 rounded-full bg-white border border-slate-200 text-slate-600 hover:border-brand-500 hover:text-brand-600 text-sm font-medium transition-colors shadow-sm">Kits</button>
+                    </div>
+                </div>
+
+                <!-- Products Grid -->
+                <div class="grid md:grid-cols-3 lg:grid-cols-4 gap-6">
+                    <!-- Dynamic Generation Simulation for Shop -->
+                    <script>
+                        const products = [
+                            { name: "Rainbow Quinoa Bowl", type: "Recipe", price: "Free", img: "https://images.unsplash.com/photo-1490645935967-10de6ba17061", rating: "4.9" },
+                            { name: "Weekend BBQ Feast", type: "Kit", price: "$45.00", img: "https://images.unsplash.com/photo-1555939594-58d7cb561ad1", rating: "5.0" },
+                            { name: "Artisan Margherita", type: "Recipe", price: "Free", img: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38", rating: "4.8" },
+                            { name: "Avocado Toast Max", type: "Recipe", price: "Free", img: "https://images.unsplash.com/photo-1547592180-85f173990554", rating: "4.7" },
+                            { name: "Family Sushi Kit", type: "Kit", price: "$65.00", img: "https://images.unsplash.com/photo-1579871494447-9811cf80d66c", rating: "4.9" },
+                            { name: "Creamy Mushroom Pasta", type: "Recipe", price: "Free", img: "https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9", rating: "4.6" },
+                            { name: "Morning Smoothie Pack", type: "Kit", price: "$25.00", img: "https://images.unsplash.com/photo-1610832958506-aa56368176cf", rating: "4.8" },
+                            { name: "Spicy Tacos", type: "Recipe", price: "Free", img: "https://images.unsplash.com/photo-1551504734-5ee1c4a1479b", rating: "4.9" },
+                        ];
+
+                        document.write(products.map((p, i) => `
+                            <div class="bg-white rounded-2xl overflow-hidden hover-lift border border-slate-200 group cursor-pointer" onclick="openModal('${p.name}', '${p.price}', '${p.img}?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80')">
+                                <div class="relative h-48 overflow-hidden">
+                                    <img src="${p.img}?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" alt="${p.name}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                                    <div class="absolute top-3 left-3 bg-white/90 backdrop-blur px-2 py-1 rounded text-xs font-bold text-slate-700 uppercase tracking-wider">${p.type}</div>
+                                </div>
+                                <div class="p-5">
+                                    <div class="flex justify-between items-center mb-1">
+                                        <h3 class="font-bold text-dark truncate">${p.name}</h3>
+                                    </div>
+                                    <div class="flex items-center text-yellow-400 text-xs mb-4">
+                                        <i class="ph-fill ph-star"></i><span class="text-slate-500 ml-1">${p.rating}</span>
+                                    </div>
+                                    <div class="flex justify-between items-center mt-auto">
+                                        <span class="font-bold text-brand-600">${p.price}</span>
+                                        <button class="p-2 rounded-lg bg-slate-50 text-slate-600 hover:bg-brand-500 hover:text-white transition-colors">
+                                            <i class="ph-bold ${p.type === 'Kit' ? 'ph-shopping-cart' : 'ph-plus'}"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        `).join(''));
+                    </script>
+                </div>
+            </div>
+            
+            <!-- Product Modal -->
+            <div id="product-modal" class="fixed inset-0 z-[100] flex items-center justify-center p-4 hidden">
+                <div class="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" onclick="closeModal()"></div>
+                <div class="bg-white w-full max-w-4xl rounded-3xl overflow-hidden shadow-2xl relative z-10 flex flex-col md:flex-row transform scale-95 opacity-0 transition-all duration-300" id="modal-content">
+                    <button onclick="closeModal()" class="absolute top-4 right-4 w-10 h-10 bg-white/50 backdrop-blur rounded-full flex items-center justify-center text-slate-800 hover:bg-slate-200 z-20">
+                        <i class="ph ph-x text-xl"></i>
+                    </button>
+                    <div class="md:w-1/2 h-64 md:h-auto relative">
+                        <img id="modal-img" src="" class="w-full h-full object-cover">
+                    </div>
+                    <div class="md:w-1/2 p-8 lg:p-12 flex flex-col justify-center">
+                        <div class="inline-block px-3 py-1 bg-brand-50 text-brand-600 rounded-full text-xs font-bold mb-4 w-max">Premium Selection</div>
+                        <h2 id="modal-title" class="text-3xl font-heading font-bold text-dark mb-2">Product Name</h2>
+                        <div class="flex items-center text-yellow-400 text-sm mb-6">
+                            <i class="ph-fill ph-star"></i><i class="ph-fill ph-star"></i><i class="ph-fill ph-star"></i><i class="ph-fill ph-star"></i><i class="ph-fill ph-star-half"></i>
+                            <span class="text-slate-500 ml-2">128 Reviews</span>
+                        </div>
+                        <p class="text-slate-600 mb-8 leading-relaxed">Experience culinary perfection with our precisely portioned ingredients and step-by-step cloud synchronized guide. Everything you need for a perfect family meal.</p>
+                        
+                        <div class="flex items-center justify-between mb-8 pb-8 border-b border-slate-100">
+                            <div>
+                                <p class="text-sm text-slate-500 mb-1">Total Price</p>
+                                <p id="modal-price" class="text-3xl font-bold text-dark">$0.00</p>
+                            </div>
+                            <div class="flex items-center gap-4 bg-slate-50 p-2 rounded-xl border border-slate-200">
+                                <button class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:bg-white shadow-sm">-</button>
+                                <span class="font-medium">1</span>
+                                <button class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:bg-white shadow-sm">+</button>
+                            </div>
+                        </div>
+
+                        <button class="w-full py-4 rounded-xl bg-gradient-brand text-white font-bold text-lg hover:shadow-glow transition-shadow flex justify-center items-center gap-2">
+                            <i class="ph ph-shopping-cart"></i> Add to Order
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= CONTACT PAGE ================= -->
+        <section id="contact" class="page-section hidden">
+            <div class="max-w-7xl mx-auto px-6 lg:px-8 py-24 min-h-[80vh] flex flex-col justify-center">
+                <div class="text-center max-w-2xl mx-auto mb-16">
+                    <h1 class="font-heading text-4xl lg:text-5xl font-bold text-dark mb-4">Get in touch</h1>
+                    <p class="text-slate-600 text-lg">Have a question about our cloud features or meal kits? Our team in San Francisco is ready to help.</p>
+                </div>
+
+                <div class="flex flex-col lg:flex-row gap-12 lg:gap-20">
+                    <!-- Left info -->
+                    <div class="w-full lg:w-5/12 flex flex-col justify-center">
+                        <div class="space-y-8">
+                            <div class="flex gap-4 items-start">
+                                <div class="w-12 h-12 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center text-2xl shrink-0">
+                                    <i class="ph-fill ph-map-pin"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-dark text-lg mb-1">Headquarters</h4>
+                                    <p class="text-slate-600">123 Innovation Drive<br>Silicon Valley, CA 94025</p>
+                                </div>
+                            </div>
+                            <div class="flex gap-4 items-start">
+                                <div class="w-12 h-12 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center text-2xl shrink-0">
+                                    <i class="ph-fill ph-envelope"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-dark text-lg mb-1">Email Us</h4>
+                                    <p class="text-slate-600">hello@poke-cloud.com<br>support@poke-cloud.com</p>
+                                </div>
+                            </div>
+                            <div class="flex gap-4 items-start">
+                                <div class="w-12 h-12 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center text-2xl shrink-0">
+                                    <i class="ph-fill ph-phone"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-dark text-lg mb-1">Call Us</h4>
+                                    <p class="text-slate-600">+1 (555) 123-4567<br>Mon-Fri, 9am-6pm PST</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-12">
+                            <h4 class="font-bold text-dark text-lg mb-4">Follow our journey</h4>
+                            <div class="flex gap-4">
+                                <a href="#" class="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-600 hover:bg-brand-500 hover:text-white transition-all"><i class="ph-fill ph-twitter-logo text-xl"></i></a>
+                                <a href="#" class="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-600 hover:bg-brand-500 hover:text-white transition-all"><i class="ph-fill ph-instagram-logo text-xl"></i></a>
+                                <a href="#" class="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-600 hover:bg-brand-500 hover:text-white transition-all"><i class="ph-fill ph-linkedin-logo text-xl"></i></a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Form (Glassmorphism) -->
+                    <div class="w-full lg:w-7/12">
+                        <div class="glass-panel p-8 md:p-12 rounded-3xl shadow-soft border border-white/50 relative overflow-hidden">
+                            <!-- decorative blur in form -->
+                            <div class="absolute -top-20 -right-20 w-40 h-40 bg-brand-300 rounded-full blur-3xl opacity-30"></div>
+                            
+                            <form onsubmit="event.preventDefault(); alert('Form submitted!');" class="relative z-10 space-y-6">
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div class="float-label-container">
+                                        <input type="text" id="fname" placeholder=" " class="float-label-input" required>
+                                        <label for="fname" class="float-label">First Name</label>
+                                    </div>
+                                    <div class="float-label-container">
+                                        <input type="text" id="lname" placeholder=" " class="float-label-input" required>
+                                        <label for="lname" class="float-label">Last Name</label>
+                                    </div>
+                                </div>
+                                <div class="float-label-container">
+                                    <input type="email" id="email" placeholder=" " class="float-label-input" required>
+                                    <label for="email" class="float-label">Email Address</label>
+                                </div>
+                                <div class="float-label-container">
+                                    <select class="float-label-input text-slate-700" required>
+                                        <option value="" disabled selected></option>
+                                        <option>General Inquiry</option>
+                                        <option>Support Request</option>
+                                        <option>Partnership</option>
+                                    </select>
+                                    <label class="float-label" style="top: 0.25rem; font-size: 0.75rem; transform: translateY(0); color: #fc324b;">Subject</label>
+                                </div>
+                                <div class="float-label-container">
+                                    <textarea id="message" rows="4" placeholder=" " class="float-label-input resize-none pt-4" required></textarea>
+                                    <label for="message" class="float-label" style="top: 1.5rem">Your Message</label>
+                                </div>
+                                <button type="submit" class="w-full py-4 rounded-xl bg-dark text-white font-bold hover:bg-slate-800 transition-colors shadow-lg">
+                                    Send Message
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Modern Map Placeholder -->
+                <div class="mt-20 w-full h-80 bg-slate-200 rounded-3xl overflow-hidden relative border border-slate-300">
+                    <!-- Faux Map image for aesthetic -->
+                    <img src="https://images.unsplash.com/photo-1524661135-423995f22d0b?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80" alt="Map" class="w-full h-full object-cover opacity-60 grayscale mix-blend-multiply">
+                    <div class="absolute inset-0 bg-brand-500/10"></div>
+                    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center">
+                        <div class="w-16 h-16 bg-white rounded-full flex items-center justify-center shadow-xl text-brand-600 text-3xl animate-bounce">
+                            <i class="ph-fill ph-map-pin"></i>
+                        </div>
+                        <div class="mt-3 bg-white px-4 py-2 rounded-lg shadow-lg text-sm font-bold text-dark">We are here</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= PRIVACY POLICY PAGE ================= -->
+        <section id="privacy" class="page-section hidden">
+            <div class="bg-slate-50 py-16 border-b border-slate-200 mt-[-80px] pt-[120px]">
+                <div class="max-w-3xl mx-auto px-6 text-center">
+                    <h1 class="font-heading text-4xl font-bold text-dark mb-4">Privacy Policy</h1>
+                    <p class="text-slate-500">Last updated: October 24, 2023</p>
+                </div>
+            </div>
+            <div class="max-w-3xl mx-auto px-6 py-16 prose prose-slate prose-a:text-brand-600 hover:prose-a:text-brand-700">
+                <p class="lead text-xl text-slate-600 mb-8">At POKE, accessible from poke-cloud.com, one of our main priorities is the privacy of our visitors. This Privacy Policy document contains types of information that is collected and recorded by POKE and how we use it.</p>
+                
+                <h2 class="text-2xl font-bold text-dark mt-10 mb-4">1. Information We Collect</h2>
+                <p class="text-slate-600 mb-4">The personal information that you are asked to provide, and the reasons why you are asked to provide it, will be made clear to you at the point we ask you to provide your personal information.</p>
+                <p class="text-slate-600 mb-4">If you contact us directly, we may receive additional information about you such as your name, email address, phone number, the contents of the message and/or attachments you may send us, and any other information you may choose to provide.</p>
+
+                <h2 class="text-2xl font-bold text-dark mt-10 mb-4">2. How We Use Your Information</h2>
+                <ul class="list-disc pl-6 text-slate-600 mb-4 space-y-2">
+                    <li>Provide, operate, and maintain our website and cloud services</li>
+                    <li>Improve, personalize, and expand our application features</li>
+                    <li>Understand and analyze how you use our recipe algorithms</li>
+                    <li>Develop new products, services, features, and functionality</li>
+                    <li>Communicate with you, either directly or through one of our partners, including for customer service</li>
+                </ul>
+
+                <h2 class="text-2xl font-bold text-dark mt-10 mb-4">3. Log Files</h2>
+                <p class="text-slate-600 mb-4">POKE follows a standard procedure of using log files. These files log visitors when they visit websites. All hosting companies do this and a part of hosting services' analytics. The information collected by log files include internet protocol (IP) addresses, browser type, Internet Service Provider (ISP), date and time stamp, referring/exit pages, and possibly the number of clicks.</p>
+
+                <h2 class="text-2xl font-bold text-dark mt-10 mb-4">4. Cloud Data Security</h2>
+                <p class="text-slate-600 mb-4">Your recipe data, family preferences, and saved meal plans are encrypted at rest and in transit. We utilize industry-standard cloud infrastructure to ensure your data remains accessible only to you and those you explicitly share it with via our app.</p>
+
+                <div class="mt-12 p-6 bg-brand-50 rounded-2xl border border-brand-100 text-center">
+                    <p class="text-brand-800 font-medium">If you have additional questions or require more information about our Privacy Policy, do not hesitate to <a href="#contact" class="nav-link font-bold underline">contact us</a>.</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 pt-20 pb-10 mt-auto">
+        <div class="max-w-7xl mx-auto px-6 lg:px-8">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-16">
+                <!-- Brand -->
+                <div class="lg:col-span-1">
+                    <a href="#home" class="nav-link flex items-center gap-2 mb-6">
+                        <div class="w-8 h-8 rounded-lg bg-gradient-brand flex items-center justify-center text-white">
+                            <i class="ph ph-cooking-pot text-xl"></i>
+                        </div>
+                        <span class="font-heading font-bold text-xl text-dark">POKE</span>
+                    </a>
+                    <p class="text-slate-500 text-sm leading-relaxed mb-6">Empowering families to cook better, together, using modern cloud technology and delightful design.</p>
+                    <div class="flex gap-4">
+                        <a href="#" class="text-slate-400 hover:text-brand-500 transition-colors"><i class="ph-fill ph-twitter-logo text-xl"></i></a>
+                        <a href="#" class="text-slate-400 hover:text-brand-500 transition-colors"><i class="ph-fill ph-instagram-logo text-xl"></i></a>
+                        <a href="#" class="text-slate-400 hover:text-brand-500 transition-colors"><i class="ph-fill ph-facebook-logo text-xl"></i></a>
+                    </div>
+                </div>
+
+                <!-- Links -->
+                <div>
+                    <h4 class="font-bold text-dark mb-6">Product</h4>
+                    <ul class="space-y-4">
+                        <li><a href="#" class="text-slate-500 hover:text-brand-600 transition-colors text-sm">Features</a></li>
+                        <li><a href="#shop" class="nav-link text-slate-500 hover:text-brand-600 transition-colors text-sm">Meal Kits</a></li>
+                        <li><a href="#" class="text-slate-500 hover:text-brand-600 transition-colors text-sm">Cloud Sync</a></li>
+                        <li><a href="#" class="text-slate-500 hover:text-brand-600 transition-colors text-sm">Pricing</a></li>
+                    </ul>
+                </div>
+
+                <!-- Links -->
+                <div>
+                    <h4 class="font-bold text-dark mb-6">Company</h4>
+                    <ul class="space-y-4">
+                        <li><a href="#" class="text-slate-500 hover:text-brand-600 transition-colors text-sm">About Us</a></li>
+                        <li><a href="#" class="text-slate-500 hover:text-brand-600 transition-colors text-sm">Careers <span class="ml-2 px-2 py-0.5 bg-brand-100 text-brand-600 text-xs rounded-full">Hiring</span></a></li>
+                        <li><a href="#contact" class="nav-link text-slate-500 hover:text-brand-600 transition-colors text-sm">Contact</a></li>
+                        <li><a href="#privacy" class="nav-link text-slate-500 hover:text-brand-600 transition-colors text-sm">Privacy Policy</a></li>
+                    </ul>
+                </div>
+
+                <!-- Newsletter -->
+                <div>
+                    <h4 class="font-bold text-dark mb-6">Stay updated</h4>
+                    <p class="text-slate-500 text-sm mb-4">Get the latest recipes and platform updates directly to your inbox.</p>
+                    <form onsubmit="event.preventDefault();" class="relative">
+                        <input type="email" placeholder="Your email address" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-brand-500 pr-12">
+                        <button type="submit" class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg bg-dark text-white flex items-center justify-center hover:bg-brand-500 transition-colors">
+                            <i class="ph ph-arrow-right"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Divider & Copyright -->
+            <div class="border-t border-slate-200 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
+                <p class="text-slate-400 text-sm">© 2026 POKE Cloud Inc. All rights reserved.</p>
+                <div class="flex items-center gap-2 text-slate-400 text-sm">
+                    Made with <i class="ph-fill ph-heart text-brand-500"></i> in Silicon Valley
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script>
+        // 1. Initial Loader
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                const loader = document.getElementById('loader');
+                loader.style.opacity = '0';
+                loader.style.visibility = 'hidden';
+            }, 800); // Small delay to show off the loader
+        });
+
+        // 2. Navigation / SPA Router Logic
+        const navLinks = document.querySelectorAll('.nav-link');
+        const sections = document.querySelectorAll('.page-section');
+        const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+        const mobileMenu = document.getElementById('mobile-menu');
+
+        function navigateTo(hash) {
+            // Default to home if empty
+            const targetId = hash ? hash.replace('#', '') : 'home';
+            
+            // Hide all, remove active
+            sections.forEach(sec => {
+                sec.classList.remove('active');
+            });
+            
+            // Show target
+            const targetSection = document.getElementById(targetId);
+            if(targetSection) {
+                targetSection.classList.add('active');
+                window.scrollTo(0, 0); // Scroll to top on page change
+            }
+            
+            // Close mobile menu if open
+            mobileMenu.classList.add('hidden');
+            
+            // Trigger reveals for new page
+            setTimeout(handleReveal, 100);
+        }
+
+        // Intercept clicks on links
+        navLinks.forEach(link => {
+            link.addEventListener('click', (e) => {
+                const href = link.getAttribute('href');
+                if(href.startsWith('#')) {
+                    e.preventDefault();
+                    history.pushState(null, null, href);
+                    navigateTo(href);
+                }
+            });
+        });
+
+        // Handle browser back/forward buttons
+        window.addEventListener('popstate', () => {
+            navigateTo(window.location.hash);
+        });
+
+        // Mobile Menu Toggle
+        mobileMenuBtn.addEventListener('click', () => {
+            mobileMenu.classList.toggle('hidden');
+        });
+
+        // Init route on load
+        navigateTo(window.location.hash);
+
+        // 3. Scroll Effects & Reveals
+        const navbar = document.getElementById('navbar');
+        
+        function handleScroll() {
+            // Navbar blur effect
+            if (window.scrollY > 20) {
+                navbar.classList.add('shadow-sm');
+                navbar.classList.replace('glass-nav', 'bg-white/90');
+            } else {
+                navbar.classList.remove('shadow-sm');
+                navbar.classList.replace('bg-white/90', 'glass-nav');
+            }
+        }
+
+        // Intersection Observer for .reveal elements
+        const revealElements = document.querySelectorAll('.reveal');
+        
+        const revealObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('active');
+                    
+                    // Trigger counters if they exist in this element
+                    const counters = entry.target.querySelectorAll('.counter');
+                    if(counters.length > 0) {
+                        counters.forEach(startCounter);
+                    }
+                    
+                    revealObserver.unobserve(entry.target); // Only animate once
+                }
+            });
+        }, {
+            threshold: 0.1,
+            rootMargin: "0px 0px -50px 0px"
+        });
+
+        function handleReveal() {
+            // Re-observe active section elements
+            const activeSection = document.querySelector('.page-section.active');
+            if(activeSection) {
+                const els = activeSection.querySelectorAll('.reveal:not(.active)');
+                els.forEach(el => revealObserver.observe(el));
+            }
+        }
+
+        window.addEventListener('scroll', handleScroll);
+
+        // 4. Counter Animation
+        function startCounter(counter) {
+            const target = +counter.getAttribute('data-target');
+            const duration = 2000; // 2 seconds
+            const increment = target / (duration / 16); // 60fps
+            
+            let current = 0;
+            const updateCounter = () => {
+                current += increment;
+                if (current < target) {
+                    // Check if it's a float
+                    counter.innerText = target % 1 !== 0 ? current.toFixed(1) : Math.ceil(current);
+                    requestAnimationFrame(updateCounter);
+                } else {
+                    counter.innerText = target;
+                }
+            };
+            updateCounter();
+        }
+
+        // 5. Custom Cursor Glow
+        const cursorGlow = document.getElementById('cursor-glow');
+        document.addEventListener('mousemove', (e) => {
+            cursorGlow.style.left = e.clientX + 'px';
+            cursorGlow.style.top = e.clientY + 'px';
+        });
+
+        // 6. Testimonial Slider
+        let currentSlide = 0;
+        function moveSlider(index) {
+            const slider = document.getElementById('testimonial-slider');
+            const dots = document.querySelectorAll('.slider-dot');
+            
+            currentSlide = index;
+            slider.style.transform = `translateX(-${currentSlide * 100}%)`;
+            
+            dots.forEach((dot, i) => {
+                if(i === currentSlide) {
+                    dot.classList.replace('bg-slate-300', 'bg-brand-500');
+                } else {
+                    dot.classList.replace('bg-brand-500', 'bg-slate-300');
+                }
+            });
+        }
+        
+        // Auto slide
+        setInterval(() => {
+            if(document.getElementById('home').classList.contains('active')) {
+                moveSlider((currentSlide + 1) % 2);
+            }
+        }, 5000);
+
+        // 7. Modal Logic for Shop
+        const modal = document.getElementById('product-modal');
+        const modalContent = document.getElementById('modal-content');
+        
+        function openModal(title, price, imgUrl) {
+            document.getElementById('modal-title').innerText = title;
+            document.getElementById('modal-price').innerText = price;
+            document.getElementById('modal-img').src = imgUrl;
+            
+            modal.classList.remove('hidden');
+            // Trigger reflow for animation
+            void modal.offsetWidth;
+            modalContent.classList.remove('scale-95', 'opacity-0');
+            modalContent.classList.add('scale-100', 'opacity-100');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() {
+            modalContent.classList.remove('scale-100', 'opacity-100');
+            modalContent.classList.add('scale-95', 'opacity-0');
+            
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                document.body.style.overflow = '';
+            }, 300); // match transition duration
+        }
+    </script>
+</body>
+</html>
